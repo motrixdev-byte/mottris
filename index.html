@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store">
+<title>MX ONLINE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+/* ---- garaj arayüzü ---- */
+#screens #s-garage.screen{background:linear-gradient(90deg,rgba(6,8,14,.78) 0,rgba(6,8,14,.45) 34%,rgba(6,8,14,0) 60%)}
+.panel.garage{background:linear-gradient(180deg,rgba(26,33,48,.9),rgba(13,17,27,.93));border:1px solid rgba(255,255,255,.08);border-left:5px solid var(--ac);box-shadow:0 24px 70px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(16px) saturate(1.3);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.panel.garage h2{display:flex;align-items:center;gap:14px;text-transform:uppercase;letter-spacing:.05em;font-size:28px}
+.panel.garage h2::after{content:'';flex:1;height:2px;background:linear-gradient(90deg,var(--ac),transparent)}
+.panel.garage h3{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ac)}
+.panel.garage h3::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.panel.garage .sw{transition:transform .15s,box-shadow .15s}
+.panel.garage .sw:hover{transform:skewX(-10deg) translateY(-3px) scale(1.08);box-shadow:0 6px 16px rgba(0,0,0,.5)}
+.panel.garage .sw.sel{box-shadow:0 0 0 2px var(--bg),0 0 14px var(--ac)}
+.panel.garage .btn-s,.panel.garage .btn-p{transition:transform .12s,border-color .12s,box-shadow .12s}
+.panel.garage .btn-p:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(61,212,255,.35)}
+.panel.garage .stat i{background:#0a0d14;box-shadow:inset 0 0 6px #000a}
+.panel.garage .stat i b{background:linear-gradient(90deg,#1f9fc9,var(--ac));box-shadow:0 0 10px rgba(61,212,255,.6)}
+.ghint{position:absolute;right:28px;bottom:22px;display:none;gap:14px;align-items:center;font-size:13px;color:#aab6cc;background:rgba(8,11,18,.62);padding:9px 16px;border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(8px);pointer-events:none}
+.ghint b{color:#fff;font-weight:600}
+#s-garage.on .ghint{display:flex}
+#s-garage.on::after{content:'';position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 160px rgba(0,0,0,.55)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="hud-tl"><b id="h-name"></b><span id="h-bike"></span><span id="h-room"></span><span>PING <i id="h-ping">-</i></span><span>FPS <i id="h-fps">0</i></span></div>
+  <div id="hud-tr"><h4>ONLINE <i id="h-cnt">1</i></h4><ul id="h-list"></ul></div>
+  <div id="hud-bl"><ul id="chat-log"></ul><input id="chat-in" maxlength="120" placeholder="Enter ile yaz, Enter ile gönder" autocomplete="off"></div>
+  <div id="hud-br">
+    <div id="whl"><div id="whl-safe"></div><div id="whl-mark"></div></div>
+    <div class="gauges">
+      <div class="row"><div id="h-spd">0</div><small>km/h</small><div id="h-gear">1</div></div>
+      <div id="rpm"></div>
+      <div id="h-ind"><span id="i-clutch">DEBRİYAJ</span><span id="i-rpm"></span><span id="i-auto"></span></div>
+    </div>
+  </div>
+  <div id="help">
+    <b>W</b> gaz &nbsp; <b>S</b> ön+arka fren &nbsp; <b>A D</b> direksiyon &nbsp; <b>Shift</b> debriyaj &nbsp; <b>Q E</b> vites &nbsp; <b>↑ ↓</b> öne/arkaya yaslan<br>
+    <b>Boşluk</b> zıpla &nbsp; <b>X</b> arka fren (drift) &nbsp; <b>R</b> tekrar bin &nbsp; <b>T</b> başa dön &nbsp; <b>Enter</b> sohbet &nbsp; <b>Esc</b> menü &nbsp; <b>H</b> yardım &nbsp; <b>C</b> POV kamera<br>
+    <b>1</b> orta parmak &nbsp; <b>2</b> motorda yat &nbsp; <b>3</b> gidonda ayağa kalk &nbsp; <b>4</b> el salla &nbsp; <b>5</b> zafer<br>
+    Teker sadece debriyajla kalkar (her vites): Shift basılıyken gazı aç, Shift'i hızlı bırak. Sonra gazı sabit tutma: kısa kısa gaza dokun, X ile aşağı çek, ↓/↑ ile ağırlık ver. Mavi bölge denge noktası. Stoppie: hızlıyken S + ↑, S'yi kısa kısa bırak.
+  </div>
+  
+</div>
+<div id="toast"></div>
+
+<main id="screens">
+  <section id="s-main" class="screen on">
+    <div class="brand"><span class="mx">MX</span><span class="on">ONLINE</span></div>
+    <p class="tag">Otobanlı, tünelli, köprülü Brezilya şehrinde serbest sürüş. Arkadaşlarla buluş, teker at, drift at.</p>
+    <nav>
+      <button class="menu-btn" data-go="play"><span>OYNA</span></button>
+      <button class="menu-btn" data-go="online"><span>ONLINE ODALAR</span></button>
+      <button class="menu-btn" data-go="garage"><span>GARAJ</span></button>
+      <button class="menu-btn" data-go="admin"><span>ADMİN · MOTOR</span></button>
+      <button class="menu-btn" data-go="settings"><span>AYARLAR</span></button>
+      <button class="menu-btn" data-go="exit"><span>ÇIKIŞ</span></button>
+    </nav>
+    <div class="who">Sürücü: <b id="m-name"></b> · Motor: <b id="m-bike"></b></div>
+  </section>
+
+  <section id="s-online" class="screen">
+    <div class="panel wide">
+      <h2>Online odalar</h2>
+      <div id="net-status" class="status">Bağlı değil</div>
+      <div class="cols">
+        <div>
+          <h3>Odalara katıl</h3>
+          <div id="room-list" class="rooms"></div>
+          <button class="btn-s" id="b-refresh">Yenile</button>
+        </div>
+        <div>
+          <h3>Oda oluştur</h3>
+          <label>Oda adı<input id="r-name" maxlength="24" placeholder="Örn. Cuma Akşamı"></label>
+          <div class="kv"><span>Harita</span><b>Brezilya Şehri</b></div>
+          <div class="kv"><span>Oyuncu sayısı</span><b>en fazla 8</b></div>
+          <button class="btn-p" id="b-create">Odayı oluştur</button>
+        </div>
+      </div>
+      <button class="btn-s back" data-back>Geri</button>
+    </div>
+  </section>
+
+  <section id="s-garage" class="screen">
+    <div class="panel garage">
+      <h2>Garaj</h2>
+      <label>Sürücü adı<input id="g-name" maxlength="16"></label>
+      <h3>Motorlar <small>(herkesin erişebildiği models/ klasörü)</small></h3>
+      <div id="bike-list" class="bikes"></div>
+      <h3>Modifiye · <span id="mod-name"></span></h3>
+      <div id="mod-stats"></div>
+      <h3>Motor rengi</h3>
+      <div id="swatches" class="swg"></div>
+      <h3>Karakter <small>(motordan ayrı boyanır)</small></h3>
+      <div class="mrow"><span>Mont</span><div id="sw-j" class="swg"></div></div>
+      <div class="mrow"><span>Kask</span><div id="sw-h" class="swg"></div></div>
+      <div class="mrow"><span>Pantolon</span><div id="sw-p" class="swg"></div></div>
+      <h3>Algılanan parçalar <small>(Admin · Motor panelinde düzenlenir)</small></h3>
+      <div id="g-parts" class="parts"></div>
+      <h3>Parçalar</h3>
+      <div id="mod-rows"></div>
+      <div class="row2"><button class="btn-s" id="mod-reset">Seri hale getir</button></div>
+      <button class="btn-s back" data-back>Kaydet ve dön</button>
+    </div>
+    <div class="ghint"><span><b>Sürükle</b> döndür</span><span><b>Tekerlek</b> yakınlaştır</span></div>
+  </section>
+
+  <section id="s-settings" class="screen">
+
+    <div class="panel">
+      <h2>Ayarlar</h2>
+
+<label>
+  Kontrol Sistemi
+  <select id="o-control-mode">
+    <option value="auto">Otomatik Algıla</option>
+    <option value="keyboard">PC / Klavye</option>
+    <option value="mobile">Mobil / Dokunmatik</option>
+  </select>
+</label>
+
+      <label class="chk"><input type="checkbox" id="o-auto"> Otomatik vites</label>
+      <label class="chk"><input type="checkbox" id="o-shadow"> Gölgeler</label>
+      <label class="chk"><input type="checkbox" id="o-flip"> Özel motor ters bakıyorsa çevir</label>
+      <label>POV göz yüksekliği (kamera hep düz bakar, gidonla dönmez)<input type="range" id="o-pov" min="-0.1" max="0.45" step="0.01" style="width:100%;accent-color:var(--ac)"></label>
+      <label>POV bakış açısı (yüksek = aşağı bakar, eller + depo görünür)<input type="range" id="o-povp" min="0.1" max="0.95" step="0.01" style="width:100%;accent-color:var(--ac)"></label>
+      <label>POV ileri / geri<input type="range" id="o-povz" min="-0.2" max="0.4" step="0.01" style="width:100%;accent-color:var(--ac)"></label>
+      <label>Teker dengesi yardımı (0 = gerçekçi/zor, 1 = kolay)<input type="range" id="o-bal" min="0" max="1" step="0.05" style="width:100%;accent-color:var(--ac)"></label>
+      <label>Sunucu adresi<input id="o-server"></label>
+      <button class="btn-s back" data-back>Kaydet ve dön</button>
+    </div>
+  </section>
+
+  <section id="s-admin" class="screen">
+    <div class="panel admin"> 
+      <h2>Admin · Motor</h2>
+      <h3>Motor kütüphanesi <small>(sunucudaki motorlar: seç ve düzenle)</small></h3>
+      <div id="a-lib" class="bikes"></div>
+      <h3>Yeni motor ekle</h3>
+      <div id="a-drop" class="drop">Herhangi bir <b>.glb</b> / <b>.gltf</b> dosyasını buraya sürükle<br>(.gltf ise .bin ve doku dosyalarını da birlikte seç)<br>
+        <label class="btn-s filebtn">➕ Yeni motor ekle<input type="file" id="a-file" multiple accept=".glb,.gltf,.bin,.png,.jpg,.jpeg,.webp"></label></div>
+      <div id="a-info" class="status"></div>
+      <label>Motor adı<input id="a-name" maxlength="40"></label>
+
+      <h3>Önizleme</h3>
+      <div class="row2"><button class="btn-s sel" data-view="orbit">Dön</button><button class="btn-s" data-view="side">Yan</button><button class="btn-s" data-view="front">Ön</button><button class="btn-s" data-view="top">Üst</button></div>
+
+      <h3>Yerleşim</h3>
+      <label class="chk"><input type="checkbox" id="a-auto"> Otomatik ölçekle / oturt (ham modeller için)</label>
+      <div id="a-fields"></div>
+      <div class="row2"><button class="btn-s" id="a-rot90">↻ 90°</button><button class="btn-s" id="a-rot180">⇄ Ters çevir (180°)</button><button class="btn-s" id="a-zero">Değerleri sıfırla</button></div>
+
+      <h3>Motor özellikleri <small>(bu motor için)</small></h3>
+      <div id="a-phys"></div>
+      <div class="row2"><button class="btn-s" id="a-phys-reset">Özellikleri sıfırla</button></div>
+
+      <h3>Parça adları <small>(yükleyince otomatik belirlenir)</small></h3>
+      <div class="row2"><button class="btn-p" id="a-detect">🔍 Parçaları otomatik belirle</button><button class="btn-s" id="a-swap">⇄ Ön/arka değiştir</button></div>
+      <label>Ön teker<input id="a-front" list="dl-nodes" autocomplete="off"></label>
+      <label>Arka teker<input id="a-rear" list="dl-nodes" autocomplete="off"></label>
+      <label>Boyanacak materyal (virgülle çoklu)<input id="a-paint" list="dl-mats" autocomplete="off"></label>
+      <label>Gidon + ön takım parçaları (virgülle; gidonla birlikte döner)<input id="a-steer" list="dl-nodes" autocomplete="off"></label>
+      <label>Teker dönme ekseni<select id="a-axis"><option value="auto">Otomatik</option><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select></label>
+      <label class="chk"><input type="checkbox" id="a-inv"> Teker dönüşünü ters çevir</label>
+      <label class="chk"><input type="checkbox" id="a-wparts"> Teker parçalarını (jant, disk, hub) otomatik ekle</label>
+      <h3>Gidon / ön takım / süspansiyon <small>(rig v2)</small></h3>
+      <div id="a-rig-fields"></div>
+      <div class="row2"><button class="btn-s" id="a-v2">Rig v2'ye geç</button></div>
+      <div id="a-rig" class="status"></div>
+      <datalist id="dl-nodes"></datalist><datalist id="dl-mats"></datalist>
+
+      <h3>Sunucu · herkese aç</h3>
+      <label>Admin şifresi<input type="password" id="a-pw" autocomplete="off"></label>
+      <div class="row2"><button class="btn-p" id="a-publish">models klasörüne kaydet</button><button class="btn-s" id="a-del">Sunucudan sil</button></div>
+      <p class="hint">Yeni motorsa model dosyası da models/ klasörüne yüklenir; ayarlar (ad, yerleşim, özellikler) motorun yanındaki .json dosyasına yazılır. Her oyuncu Garaj'dan seçip modifiye edebilir, online odada diğerleri de görür.</p>
+      <div class="row2"><button class="btn-s" id="a-default">Varsayılan model</button><button class="btn-s" id="a-builtin">Dahili motor</button></div>
+      <button class="btn-p back" data-back>Kaydet ve dön</button>
+    </div>
+  </section>
+
+  <section id="s-exit" class="screen">
+    <div class="panel"><h2>Görüşürüz</h2><p>Sekmeyi kapatabilirsin.</p><button class="btn-s back" data-back>Menüye dön</button></div>
+  </section>
+</main>
+
+<div id="pause" class="hidden">
+  <div class="panel">
+    <h2>Duraklatıldı</h2>
+    <button class="btn-p" id="p-resume">Devam</button>
+    <button class="btn-s" id="p-menu">Ana menü</button>
+  </div>
+</div>
+
+<script>
+/* Hata göstergesi: bir dosya yüklenmezse veya hata olursa ekranın üstünde kırmızı kutu çıkar. İstersen bu bloğu silebilirsin. */
+(function(){var shown=false;function show(m){if(shown)return;shown=true;var d=document.createElement('pre');d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;margin:0;padding:12px 16px;background:#b3001b;color:#fff;font:13px/1.4 monospace;white-space:pre-wrap';d.textContent='HATA: '+m;document.body.appendChild(d);}
+addEventListener('error',function(e){var t=e.target;if(t&&t.tagName==='SCRIPT'){show('Dosya yüklenemedi: '+t.src);}else{show((e.message||'Bilinmeyen hata')+'\n'+(e.filename||'')+':'+(e.lineno||''));}},true);})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
+<script src="js/city.js?v=2"></script>
+<script src="js/game-00-utils.js?v=5"></script>
+<script src="js/game-01-config.js?v=5"></script>
+<script src="js/game-02-scene.js?v=5"></script>
+<script src="js/game-03-world.js?v=5"></script>
+<script src="js/game-04-environment.js?v=5"></script>
+<script src="js/game-05-char-textures.js?v=5"></script>
+<script src="js/game-06-char-parts.js?v=5"></script>
+<script src="js/game-07-bike-models.js?v=5"></script>
+<script src="js/game-08-bike-make.js?v=5"></script>
+<script src="js/game-09-emotes-pose.js?v=5"></script>
+<script src="js/game-10-walker.js?v=5"></script>
+<script src="js/game-11-smoke.js?v=5"></script>
+<script src="js/game-12-physics.js?v=5"></script>
+<script src="js/game-13-input.js?v=5"></script>
+<script src="js/game-14-network.js?v=5"></script>
+<script src="js/game-15-ui-menu.js?v=5"></script>
+<script src="js/game-16-hud.js?v=5"></script>
+<script src="js/game-17-admin.js?v=5"></script>
+<script src="js/game-18-garage.js?v=5"></script>
+<script src="js/game-19-foot-hint.js?v=5"></script>
+<script src="js/game-20-main-loop.js?v=5"></script>
+<script src="js/game-21-char-meta.js?v=5"></script>
+<script src="js/game-99-main.js?v=5"></script>
+</body>
+</html>
